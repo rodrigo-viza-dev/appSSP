@@ -50,7 +50,7 @@ function CentroScreenContent() {
           <Text selectable style={s.muted}>RUC {data.ruc} · {data.sector}</Text>
         </View>
         <StudentGroup><StudentRow title="Dirección" subtitle={data.direccion} /><StudentRow title="Correo del centro" subtitle={data.email} /><StudentRow title="Teléfono del centro" subtitle={data.telefono} /></StudentGroup>
-        <CentroLocation centro={data} onSaved={saved => { centro.setData(saved); setNotice('Ubicación del centro registrada. Ya puedes marcar tu asistencia.'); }} />
+        <CentroLocation centro={data} onSaved={(saved, origen) => { centro.setData(saved); setNotice(origen === 'GPS' ? 'Ubicación del centro registrada. Ya puedes marcar tu asistencia.' : 'Ubicación enviada. La coordinación la validará; después podrás marcar tu asistencia.'); }} />
         <Text accessibilityRole="header" style={s.sectionTitle}>Tu supervisor</Text>
         <QueryFeedback {...supervisor} notFound="El supervisor no está disponible. Actualiza tu ficha." />
         {!supervisor.loading && !supervisor.error && !contact && <>

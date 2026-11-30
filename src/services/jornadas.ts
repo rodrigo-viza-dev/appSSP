@@ -4,7 +4,7 @@ import type { Centro } from './centro';
 
 export type Lectura = { latitud: number; longitud: number; precision: number };
 export type Jornada = { id: string; practicaId: string; estado: 'ABIERTA' | 'CERRADA' | 'ANULADA'; entrada: string; distanciaEntrada: number; salida: string | null; distanciaSalida: number | null; minutos: number | null; registroId: string | null };
-export type CentroJornada = { id: string; nombre: string; direccion: string; latitud: number | null; longitud: number | null; radio: number };
+export type CentroJornada = { id: string; nombre: string; direccion: string; latitud: number | null; longitud: number | null; radio: number; validada?: boolean };
 export type EstadoJornada = { practicaId: string; practicaEstado: string; centro: CentroJornada | null; abierta: Jornada | null; recientes: Jornada[]; ahora: string };
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -60,9 +60,9 @@ export async function marcarSalida(s: Session, practicaId: string, jornadaId: st
 export async function anularJornada(s: Session, practicaId: string, jornadaId: string, signal: AbortSignal) {
   return estado(await request<unknown>(`${base(practicaId)}/${encodeURIComponent(jornadaId)}/anular`, s.token, undefined, signal, { method: 'POST', expectedStatus: 200 }), practicaId);
 }
-export async function fijarUbicacionCentro(s: Session, lectura: Lectura, signal: AbortSignal): Promise<Centro> {
+export async function fijarUbicacionCentro(s: Session, lectura: Lectura, signal: AbortSignal, origen: 'GPS' | 'MAPA' = 'GPS'): Promise<Centro> {
   if (s.user.role !== 'ALUMNO') throw new ApiError(403, 'Solo el practicante registra la ubicación de su centro.');
-  const v = await request<unknown>('/empresa/mine/ubicacion', s.token, lectura, signal, { method: 'PUT', expectedStatus: 200 });
+  const v = await request<unknown>('/empresa/mine/ubicacion', s.token, { ...lectura, origen }, signal, { method: 'PUT', expectedStatus: 200 });
   if (!object(v) || !text(v.id) || v.practicanteId !== s.user.id || !num(v.latitud) || !num(v.longitud)) invalid();
   return v as Centro;
 }
@@ -73,5 +73,12 @@ export async function corregirUbicacionCentro(s: Session, empresaId: string, val
   return v as Centro;
 }
 
+/** Convierte un enlace de Google Maps (también los cortos de "Compartir") o unas coordenadas en un punto. */
+export async function resolverMapa(s: Session, texto: string, signal: AbortSignal): Promise<{ latitud: number; longitud: number }> {
+  if (!texto.trim()) throw new ApiError(400, 'Pega un enlace de Google Maps o unas coordenadas.');
+  const v = await request<unknown>('/empresa/ubicacion/resolver', s.token, { texto: texto.trim().slice(0, 2000) }, signal, { method: 'POST', expectedStatus: 200 });
+  if (!object(v) || !num(v.latitud) || !num(v.longitud)) invalid();
+  return { latitud: v.latitud as number, longitud: v.longitud as number };
+}
 export const mapaUrl = (lat: number, lng: number) => `https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lng.toFixed(6)}#map=18/${lat.toFixed(6)}/${lng.toFixed(6)}`;
 export const distanciaTexto = (m: number) => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;

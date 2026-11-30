@@ -69,7 +69,11 @@ export function StudentAttendance() {
       <View style={s.notice}><Text style={s.rowTitle}>Falta la ubicación de {centro.nombre}</Text><Text style={s.muted}>Regístrala una vez estando en el centro. Después podrás marcar entrada y salida.</Text></View>
       <Button title="Registrar ubicación del centro" onPress={() => router.push('/centro')} />
     </>}
-    {data && centro && centro.latitud != null && <>
+    {data && centro && centro.latitud != null && centro.validada === false && <>
+      <View style={s.notice}><Text style={s.rowTitle}>Ubicación pendiente de validación</Text><Text style={s.muted}>Elegiste la ubicación de {centro.nombre} en el mapa. Podrás marcar asistencia cuando la coordinación la valide.</Text></View>
+      <Button title="Ver ubicación del centro" secondary onPress={() => router.push('/centro')} />
+    </>}
+    {data && centro && centro.latitud != null && centro.validada !== false && <>
       <View style={s.line}><Text style={[s.rowTitle, { flex: 1 }]}>{centro.nombre}</Text><Badge title={`Radio ${centro.radio} m`} tone="neutral" /></View>
       <Ring open={open} offset={offset} />
       {!!notice && <Text accessibilityLiveRegion="polite" style={[s.notice, { backgroundColor: c.greenSoft }]}>{notice}</Text>}

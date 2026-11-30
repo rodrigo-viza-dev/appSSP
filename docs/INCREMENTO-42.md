@@ -1,0 +1,36 @@
+# Incremento 42 · Ubicación del centro desde el mapa, con validación del admin
+
+Decisión del usuario (30 nov 2026): además del GPS en el lugar, el alumno puede elegir su centro en un mapa o con un enlace de Google Maps o coordenadas. Esa ubicación queda pendiente hasta que el admin la valide.
+
+## Funcionamiento
+
+- **Alumno** (Más → Centro y supervisor):
+  - "Estoy en el centro (GPS)": funciona igual que en el incremento 41 y se valida de inmediato.
+  - "Elegir en el mapa":
+    - Mapa de OpenStreetMap con Leaflet, sin clave ni costo. Busca la dirección con Nominatim, empezando por la dirección registrada, y toca el punto exacto. Un círculo muestra el radio.
+    - El campo "O pega un enlace de Google Maps o las coordenadas" acepta `-16.3988, -71.5369`, enlaces largos (`@lat,lng`, `!3d…!4d…`, `?q=`, `?ll=`, `query=`) y los cortos `maps.app.goo.gl` del botón Compartir. El servidor sigue las redirecciones solo dentro de dominios de Google, para evitar SSRF.
+    - "Enviar ubicación para validar" la deja **pendiente de validación**. Mientras no se valide, el alumno puede cambiarla y la pantalla Asistencia avisa que no puede marcar (el servidor responde 409).
+- **Admin** (Asignaciones → centro):
+  - La fila muestra "Ubicación por validar" y el botón "Revisar y validar ubicación".
+  - La pantalla muestra la dirección que registró el alumno, el origen del punto (GPS, mapa o coordinación) y el mapa con el punto y el radio.
+  - Puede mover el punto tocando el mapa o pegando un enlace, cambiar el radio y luego "Validar ubicación" o "Corregir y validar ubicación". También puede "Rechazar y borrar ubicación".
+  - Todo queda en la auditoría.
+- **Datos:**
+  - `empresas.ubicacion_origen` (GPS, MAPA o ADMIN) y `ubicacion_validada`.
+  - La migración `migrate_jornadas`, ampliada e idempotente, da por validadas las ubicaciones anteriores tomadas con GPS.
+- En Android el mapa interactivo no está disponible y se usa el enlace o las coordenadas. La asistencia sigue siendo solo web.
+
+## Verificación
+
+- Backend: `test_jornadas` 8/8:
+  - Flujo pendiente → validar → marcar entrada.
+  - El alumno puede cambiar la ubicación mientras está pendiente y no después de validada.
+  - El admin puede corregirla.
+  - Formatos de Google Maps, enlace corto con la redirección simulada (mock) y rechazo de un dominio ajeno.
+- Suite completa del backend OK y TypeScript correcto.
+- Recorrido real local con la API 8001, Expo 5174 y `ssp_test` (`.expo/dev/verificar-mapa42.cjs`): 6 de 6 comprobaciones y 0 errores de página.
+  - El alumno toca el mapa con los mosaicos de OSM cargados y pega un enlace de Google Maps. El punto queda pendiente y la asistencia se bloquea.
+  - El admin valida y el alumno marca entrada; después se anula la jornada.
+  - Los datos se limpiaron con `limpiar-gps41.py`.
+- Nominatim responde con CORS abierto desde el navegador.
+- Sin verificar: un enlace corto real `maps.app.goo.gl`, porque no había uno disponible. Si Google cambia la redirección, el mensaje pide copiar las coordenadas.
