@@ -61,3 +61,13 @@ Decisiones del usuario (29 nov 2026):
 - Un navegador o un celular con ubicación falsificada puede engañar al GPS. El servidor solo controla la distancia, la precisión y la hora.
 - En el APK la pantalla indica que se use la web, porque no incluye `expo-location`.
 - Si el alumno olvida marcar la salida, debe anular la jornada (o esperar a que supere 24 h) y registrar la actividad manualmente.
+
+## Entrega 1.2 (mismo enlace, 30 nov 2026)
+
+- Con autorización del usuario, `migrate_jornadas` se aplicó en `ssp_entrega_20261127` (es la misma base que usa la API de la entrega, comprobado sin imprimir credenciales). Se ejecutó dos veces para confirmar que es idempotente.
+- API `practicascc-api-entrega-27nov-2026` publicada con el código del commit `32226eb`.
+- Web `practicascc-entrega-27nov-2026` publicada con la versión `1.2.0-entrega.20261127`, adjuntos de hasta 4 MB y el mismo Client ID de Google. Se conservan `/descargas` y el APK 1.1.0, que no tiene GPS.
+- Verificación en el enlace público:
+  - Recorrido GPS (`verificar-gps41.cjs` con `SSP_WEB_URL`): 7 de 7 comprobaciones. Después se limpiaron los datos de prueba, así que el centro de la cuenta alumno vuelve a estar "por registrar" para la demostración.
+  - Recorrido de 4 roles (`verificar-entrega36.cjs`): 22 pantallas, 0 errores, 0 errores 5xx y 0 escrituras académicas.
+- Etiqueta `entrega-final-2026-11-27-v1.2.0` en ambos repositorios.
