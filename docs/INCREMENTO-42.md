@@ -34,3 +34,13 @@ Decisión del usuario (30 nov 2026): además del GPS en el lugar, el alumno pued
   - Los datos se limpiaron con `limpiar-gps41.py`.
 - Nominatim responde con CORS abierto desde el navegador.
 - Sin verificar: un enlace corto real `maps.app.goo.gl`, porque no había uno disponible. Si Google cambia la redirección, el mensaje pide copiar las coordenadas.
+
+## Entrega 1.3 (30 nov 2026)
+
+- `migrate_jornadas` se aplicó dos veces sobre `ssp_entrega_20261127` (es idempotente). La API y la web se desplegaron en los mismos enlaces de entrega, con la web `1.3.0-entrega.20261127`. El APK sigue siendo la 1.1.0.
+- Recorridos en el enlace público:
+  - `verificar-mapa42`: 6 de 6.
+  - `verificar-gps41`: 7 de 7 (texto del admin actualizado a "validada").
+  - `verificar-entrega36`: 4 roles, 22 pantallas, 0 errores y 0 escrituras académicas.
+- Los datos de prueba se limpiaron con `limpiar-gps41.py`.
+- Tag `entrega-final-2026-11-27-v1.3.0` en ambos repositorios.
