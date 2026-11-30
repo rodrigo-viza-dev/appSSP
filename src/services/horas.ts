@@ -1,22 +1,24 @@
 import { ApiError, request, type Session } from './api';
 import { page, type Page } from './module-pages';
 import { todayLima, validAttendanceDate } from './asistencia';
+import { hoursAmount, sameHours } from '@/utils/hours';
 
 export type PracticaHoras = { correcciones?: boolean; id: string; practicanteId: string; practicanteNombre: string; aulaNombre: string; periodo: string; horasAcumuladas: number; horasMinimas: number; estado: 'EN_CURSO' | 'LISTA_PARA_CIERRE' | 'CERRADA' };
-export type RegistroHoras = { revision?: number; observacion?: string; id: string; practicaId: string; fecha: string; horas: number; descripcion: string; estadoValidacion: 'PENDIENTE' | 'VALIDADO' | 'RECHAZADO' };
-export type HorasDraft = { fecha: string; horas: string; descripcion: string; solicitudId: string };
+export type JornadaEvidencia = { id: string; entrada: string; salida: string; distanciaEntrada: number; distanciaSalida: number };
+export type RegistroHoras = { revision?: number; observacion?: string; id: string; practicaId: string; fecha: string; horas: number; minutos?: number; jornada?: JornadaEvidencia | null; descripcion: string; estadoValidacion: 'PENDIENTE' | 'VALIDADO' | 'RECHAZADO' };
+export type HorasDraft = { fecha: string; horas: string; minutos?: string; descripcion: string; solicitudId: string };
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 function invalid(): never { throw new ApiError(502, 'La respuesta de horas no es compatible. Consulta nuevamente.'); }
 function practice(v: unknown, session: Session): PracticaHoras {
-  if (!object(v) || !text(v.id) || !text(v.practicanteId) || !text(v.practicanteNombre) || !text(v.aulaNombre) || !text(v.periodo) || !count(v.horasAcumuladas) || !count(v.horasMinimas) || !['EN_CURSO', 'LISTA_PARA_CIERRE', 'CERRADA'].includes(String(v.estado))) invalid();
+  if (!object(v) || !text(v.id) || !text(v.practicanteId) || !text(v.practicanteNombre) || !text(v.aulaNombre) || !text(v.periodo) || !hoursAmount(v.horasAcumuladas) || !count(v.horasMinimas) || !['EN_CURSO', 'LISTA_PARA_CIERRE', 'CERRADA'].includes(String(v.estado))) invalid();
   const value = v as PracticaHoras;
   if (session.user.role === 'ALUMNO' && value.practicanteId !== session.user.id) invalid();
   return value;
 }
 function record(v: unknown, practicaId: string): RegistroHoras {
-  if (!object(v) || !text(v.id) || v.practicaId !== practicaId || !text(v.fecha) || !Number.isFinite(Date.parse(v.fecha)) || !count(v.horas) || v.horas === 0 || !text(v.descripcion) || !['PENDIENTE', 'VALIDADO', 'RECHAZADO'].includes(String(v.estadoValidacion))) invalid();
+  if (!object(v) || !text(v.id) || v.practicaId !== practicaId || !text(v.fecha) || !Number.isFinite(Date.parse(v.fecha)) || !hoursAmount(v.horas) || v.horas === 0 || !text(v.descripcion) || !['PENDIENTE', 'VALIDADO', 'RECHAZADO'].includes(String(v.estadoValidacion))) invalid();
   if (v.revision !== undefined && (!count(v.revision) || typeof v.observacion !== 'string')) invalid();
   return v as RegistroHoras;
 }
@@ -51,24 +53,27 @@ export async function getHorasPage(session: Session, practicaId: string, estado:
   const query = new URLSearchParams({ limite: '20', estado, ...(cursor ? { cursor } : {}) });
   const raw = await request<unknown>(`/equipo/practicas/${encodeURIComponent(practicaId)}/horas/pagina?${query}`, session.token, undefined, signal);
   const result = page(raw, v => record(v, practicaId));
-  if (!object(raw) || !count(raw.horasValidadas) || !count(raw.horasPendientes) || !count(raw.horasRechazadas)) invalid();
+  if (!object(raw) || !hoursAmount(raw.horasValidadas) || !hoursAmount(raw.horasPendientes) || !hoursAmount(raw.horasRechazadas)) invalid();
   return { ...result, horasValidadas: raw.horasValidadas as number, horasPendientes: raw.horasPendientes as number, horasRechazadas: raw.horasRechazadas as number };
 }
 export function validateHoras(value: HorasDraft) {
   if (!validAttendanceDate(value.fecha) || value.fecha > todayLima()) throw new ApiError(400, 'Escribe una fecha válida que no sea futura (AAAA-MM-DD).');
-  if (!/^\d{1,2}$/.test(value.horas.trim()) || Number(value.horas) < 1 || Number(value.horas) > 24) throw new ApiError(400, 'Escribe entre 1 y 24 horas enteras.');
+  const h = value.horas.trim() || '0', m = (value.minutos ?? '').trim() || '0';
+  if (!/^\d{1,2}$/.test(h) || !/^\d{1,2}$/.test(m) || Number(h) > 24 || Number(m) > 59) throw new ApiError(400, 'Escribe las horas (0 a 24) y los minutos (0 a 59).');
+  const minutos = Number(h) * 60 + Number(m);
+  if (minutos < 1 || minutos > 1440) throw new ApiError(400, 'La actividad debe durar entre 1 minuto y 24 horas.');
   if (!value.descripcion.trim() || value.descripcion.trim().length > 2000) throw new ApiError(400, 'Describe la actividad realizada (hasta 2000 caracteres).');
-  return { ...value, horas: Number(value.horas.trim()), descripcion: value.descripcion.trim() };
+  return { fecha: value.fecha, solicitudId: value.solicitudId, minutos, horas: minutos / 60, descripcion: value.descripcion.trim() };
 }
 export async function registrarHoras(session: Session, practica: PracticaHoras, value: HorasDraft, signal: AbortSignal) {
   if (session.user.role !== 'ALUMNO' || practica.practicanteId !== session.user.id) throw new ApiError(403, 'Solo puedes registrar tus propias horas.');
   const payload = validateHoras(value);
-  const response = await request<unknown>(`/practicas/${encodeURIComponent(practica.id)}/horas`, session.token, payload, signal, { method: 'POST', expectedStatus: 201 });
+  const response = await request<unknown>(`/practicas/${encodeURIComponent(practica.id)}/horas`, session.token, { fecha: payload.fecha, minutos: payload.minutos, descripcion: payload.descripcion, solicitudId: payload.solicitudId }, signal, { method: 'POST', expectedStatus: 201 });
   if (!object(response)) invalid();
   const data = response as Record<string, unknown>;
   const saved = record(data.registro, practica.id);
   const updated = practice(data.practica, session);
-  if (updated.id !== practica.id || saved.id !== `h-${value.solicitudId}` || saved.horas !== payload.horas || saved.descripcion !== payload.descripcion || saved.fecha.slice(0, 10) !== payload.fecha) invalid();
+  if (updated.id !== practica.id || saved.id !== `h-${value.solicitudId}` || !sameHours(saved.horas, payload.horas) || saved.descripcion !== payload.descripcion || saved.fecha.slice(0, 10) !== payload.fecha) invalid();
   return saved;
 }
 export async function revisarHoras(session: Session, registro: RegistroHoras, decision: 'VALIDADO' | 'RECHAZADO', observacion: string, signal: AbortSignal) {
@@ -76,7 +81,7 @@ export async function revisarHoras(session: Session, registro: RegistroHoras, de
   if (registro.revision === undefined) throw new ApiError(502, 'Actualiza el servidor para revisar horas con observaciones.');
   if (decision === 'RECHAZADO' && !observacion.trim()) throw new ApiError(400, 'Explica qué debe corregir el alumno.');
   const saved = record(await request<unknown>(`/empresa/horas/${encodeURIComponent(registro.id)}`, session.token, { estadoValidacion: decision, observacion: observacion.trim(), revision: registro.revision }, signal, { method: 'PUT', expectedStatus: 200 }), registro.practicaId);
-  if (saved.revision !== registro.revision + 1 || saved.observacion !== observacion.trim() || saved.id !== registro.id || saved.estadoValidacion !== decision || saved.horas !== registro.horas || saved.descripcion !== registro.descripcion || saved.fecha !== registro.fecha) invalid();
+  if (saved.revision !== registro.revision + 1 || saved.observacion !== observacion.trim() || saved.id !== registro.id || saved.estadoValidacion !== decision || !sameHours(saved.horas, registro.horas) || saved.descripcion !== registro.descripcion || saved.fecha !== registro.fecha) invalid();
   return saved;
 }
 
@@ -84,9 +89,9 @@ export async function corregirHoras(session: Session, practica: PracticaHoras, r
   if (session.user.role !== 'ALUMNO' || practica.practicanteId !== session.user.id) throw new ApiError(403, 'Solo puedes corregir tus propias horas.');
   if (!practica.correcciones || registro.revision === undefined || registro.estadoValidacion !== 'RECHAZADO') throw new ApiError(409, 'Consulta la bitácora antes de corregir esta actividad.');
   const payload = validateHoras(value);
-  if (payload.horas === registro.horas && payload.descripcion === registro.descripcion && payload.fecha === registro.fecha.slice(0, 10)) throw new ApiError(400, 'Modifica la actividad antes de reenviarla.');
-  const saved = record(await request<unknown>(`/practicas/${encodeURIComponent(practica.id)}/horas/${encodeURIComponent(registro.id)}`, session.token, { fecha: payload.fecha, horas: payload.horas, descripcion: payload.descripcion, revision: registro.revision }, signal, { method: 'PUT', expectedStatus: 200 }), practica.id);
-  if (saved.id !== registro.id || saved.revision !== registro.revision + 1 || saved.estadoValidacion !== 'PENDIENTE' || saved.horas !== payload.horas || saved.descripcion !== payload.descripcion || saved.fecha.slice(0, 10) !== payload.fecha) invalid();
+  if (sameHours(payload.horas, registro.horas) && payload.descripcion === registro.descripcion && payload.fecha === registro.fecha.slice(0, 10)) throw new ApiError(400, 'Modifica la actividad antes de reenviarla.');
+  const saved = record(await request<unknown>(`/practicas/${encodeURIComponent(practica.id)}/horas/${encodeURIComponent(registro.id)}`, session.token, { fecha: payload.fecha, minutos: payload.minutos, descripcion: payload.descripcion, revision: registro.revision }, signal, { method: 'PUT', expectedStatus: 200 }), practica.id);
+  if (saved.id !== registro.id || saved.revision !== registro.revision + 1 || saved.estadoValidacion !== 'PENDIENTE' || !sameHours(saved.horas, payload.horas) || saved.descripcion !== payload.descripcion || saved.fecha.slice(0, 10) !== payload.fecha) invalid();
   return saved;
 }
 export type CambioHoras = { id: string; revision: number; userNombre: string; accion: string; fecha: string; antes: RegistroHoras | null; despues: RegistroHoras };

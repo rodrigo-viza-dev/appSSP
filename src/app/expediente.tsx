@@ -15,6 +15,7 @@ import { useAuth } from '@/state/auth';
 import { academicDate as academicDateTime } from '@/utils/date';
 import { colors } from '@/theme';
 import { StudentPracticeRecord } from '@/features/alumno/practice-record';
+import { formatHours } from '@/utils/hours';
 
 function ExpedienteScreenContent() {
   const router = useAppRouter(), { session, signOut } = useAuth(), params = useLocalSearchParams<{ practicaId?: string }>();
@@ -74,12 +75,12 @@ function ExpedienteScreenContent() {
         </Card>)}
         <Text style={typography.title}>Metas del expediente</Text>
         {data.metas.length === 0 && <Text style={typography.body}>No hay metas definidas.</Text>}
-        {data.metas.map(m => <Card key={m.id}><Text style={typography.title}>{m.descripcion || m.tipo.replaceAll('_', ' ')}</Text><Text style={typography.body}>{m.alcanzada} / {m.objetivo}</Text><Badge title={m.obligatoria ? m.cumplida ? 'Exigida · Cumplida' : 'Exigida · Pendiente' : 'Sin exigir para el cierre'} tone={m.obligatoria && !m.cumplida ? 'warning' : 'neutral'} /></Card>)}
+        {data.metas.map(m => <Card key={m.id}><Text style={typography.title}>{m.descripcion || m.tipo.replaceAll('_', ' ')}</Text><Text style={typography.body}>{m.tipo === 'HORAS' ? `${formatHours(m.alcanzada)} de ${m.objetivo} h` : `${m.alcanzada} / ${m.objetivo}`}</Text><Badge title={m.obligatoria ? m.cumplida ? 'Exigida · Cumplida' : 'Exigida · Pendiente' : 'Sin exigir para el cierre'} tone={m.obligatoria && !m.cumplida ? 'warning' : 'neutral'} /></Card>)}
         {!data.cerrado && <Button title="Consultar metas de esta práctica" secondary disabled={busy} onPress={() => router.push({ pathname: '/metas', params: { practicaId: id } })} />}
         {data.cierre && <Card><Text style={typography.title}>Cierre autorizado · Expediente v{data.cierre.version}</Text><Text style={typography.body}>{data.cierre.responsable} · {academicDateTime(data.cierre.fecha)}</Text><Text style={typography.body}>{data.cierre.motivo}</Text><Text style={typography.body}>Se conservan los datos que se revisaron al confirmar el cierre.</Text></Card>}
         {editor && !data.cerrado && !form && <><Button title="Revisar y autorizar cierre" disabled={busy || !data.puedeCerrar} onPress={() => { setNotice(''); setForm('cierre'); }} />{!data.puedeCerrar && <Text style={typography.body}>Completa los requisitos pendientes para habilitar el cierre.</Text>}</>}
         {form === 'cierre' && <ContentForm title="Autorizar cierre de práctica" onBusy={setBusy} refresh={refresh} onSaved={saved} confirm="Confirmar cierre y conservar expediente"
-          initial={{ resumen: `${data.practica.practicanteNombre}\n${data.practica.aulaNombre}\n${data.practica.horasValidadas} h validadas\nTodos los requisitos del expediente cumplidos. Se bloquearán cambios posteriores.`, motivo: '' }}
+          initial={{ resumen: `${data.practica.practicanteNombre}\n${data.practica.aulaNombre}\n${formatHours(data.practica.horasValidadas)} validadas\nTodos los requisitos del expediente cumplidos. Se bloquearán cambios posteriores.`, motivo: '' }}
           fields={[{ key: 'resumen', label: 'Práctica que se cerrará', readOnly: true }, { key: 'motivo', label: 'Fundamento de autorización del cierre', multiline: true, max: 2000 }]}
           validate={v => { if (v.motivo.trim().length < 5) throw new ApiError(400, 'Explica el fundamento del cierre.'); }}
           submit={async (v, _key, signal) => { result.current = await cerrarExpediente(session, data, v.motivo, signal); }} />}

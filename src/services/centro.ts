@@ -1,7 +1,7 @@
 import { ApiError, request, type Session } from './api';
 
 export type CentroDraft = { razonSocial: string; ruc: string; direccion: string; sector: string; telefono: string; email: string };
-export type Centro = CentroDraft & { id: string; practicanteId: string; fechaRegistro: string };
+export type Centro = CentroDraft & { id: string; practicanteId: string; fechaRegistro: string; latitud?: number | null; longitud?: number | null; radio?: number; ubicacionFecha?: string | null };
 export type SupervisorDraft = { nombres: string; apellidos: string; cargo: string; email: string; telefono: string };
 export type Supervisor = SupervisorDraft & { id: string; empresaId: string; userId?: string | null };
 

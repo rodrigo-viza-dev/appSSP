@@ -1,6 +1,7 @@
 import { ApiError, request, type Session } from './api';
 import { contentText } from './comunidad';
 import { page, type Page } from './module-pages';
+import { hoursAmount } from '@/utils/hours';
 
 export const metaKinds = [{ value: 'ARTICULOS', label: 'Artículos' }, { value: 'NOTAS_PERIODISTICAS', label: 'Notas periodísticas' }, { value: 'NOTAS_PRENSA', label: 'Notas de prensa' }, { value: 'HORAS', label: 'Horas validadas' }];
 export type PracticaMetas = { id: string; practicanteId: string; practicanteNombre: string; aulaNombre: string; periodo: string; estado: 'EN_CURSO' | 'LISTA_PARA_CIERRE' | 'CERRADA' };
@@ -11,7 +12,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 function invalid(): never { throw new ApiError(502, 'Las metas del servidor no son compatibles. Actualiza la consulta.'); }
 function parse(v: unknown, practica: Pick<PracticaMetas, 'id' | 'practicanteId'>): Meta {
-  if (!object(v) || !text(v.id) || v.practicaId !== practica.id || v.practicanteId !== practica.practicanteId || !text(v.practicanteNombre) || !metaKinds.some(k => k.value === v.tipo) || !count(v.cantidadObjetivo) || v.cantidadObjetivo === 0 || !count(v.cantidadAlcanzada) || !(v.descripcion === null || typeof v.descripcion === 'string') || !text(v.creadoPor) || !text(v.fechaCreacion) || !Number.isFinite(Date.parse(v.fechaCreacion))) invalid();
+  if (!object(v) || !text(v.id) || v.practicaId !== practica.id || v.practicanteId !== practica.practicanteId || !text(v.practicanteNombre) || !metaKinds.some(k => k.value === v.tipo) || !count(v.cantidadObjetivo) || v.cantidadObjetivo === 0 || !hoursAmount(v.cantidadAlcanzada) || !(v.descripcion === null || typeof v.descripcion === 'string') || !text(v.creadoPor) || !text(v.fechaCreacion) || !Number.isFinite(Date.parse(v.fechaCreacion))) invalid();
   return v as Meta;
 }
 export function metaQuantity(value: string, positive = false): number {

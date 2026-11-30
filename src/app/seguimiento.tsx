@@ -10,6 +10,7 @@ import { getSeguimiento } from '@/services/seguimiento';
 import type { Session } from '@/services/api';
 import { useAuth } from '@/state/auth';
 import { colors } from '@/theme';
+import { formatHours } from '@/utils/hours';
 
 export default function StudentFollowupScreen() { return <StudentLegacyRoute route="/seguimiento"><StudentFollowupScreenContent /></StudentLegacyRoute>; }
 function StudentFollowupScreenContent() {
@@ -24,7 +25,7 @@ function StudentFollowupScreenContent() {
       <QueryFeedback {...query} notFound="El alumno no está disponible en esta aula." />
       {data && <>
         <Card><Text style={typography.title}>{data.practicanteNombre}</Text><Text style={typography.body}>{data.practicanteEmail}</Text><Text style={typography.body}>{data.aulaNombre}</Text><Text style={typography.body}>Centro: {data.empresaNombre || 'Sin centro registrado'}</Text><Badge title={data.estadoPractica?.replaceAll('_', ' ') ?? 'Sin práctica asignada'} tone="neutral" /></Card>
-        <Card><Text style={typography.title}>Horas y progreso académico</Text><Text style={typography.title}>{data.estadoPractica ? `${data.horasAcumuladas} h validadas · Meta: ${data.horasMinimas} h` : 'Sin práctica para consultar horas'}</Text><Text style={typography.body}>Progreso académico: {data.progreso}%</Text><Text style={typography.body}>Asistencia académica: {data.asistenciaPct === null ? 'Sin registros' : `${data.asistenciaPct}%`}</Text><Text style={typography.body}>Promedio: {data.promedio === null ? 'Sin calificaciones' : `${data.promedio} / 20`}</Text></Card>
+        <Card><Text style={typography.title}>Horas y progreso académico</Text><Text style={typography.title}>{data.estadoPractica ? `${formatHours(data.horasAcumuladas)} validadas · Meta: ${data.horasMinimas} h` : 'Sin práctica para consultar horas'}</Text><Text style={typography.body}>Progreso académico: {data.progreso}%</Text><Text style={typography.body}>Asistencia académica: {data.asistenciaPct === null ? 'Sin registros' : `${data.asistenciaPct}%`}</Text><Text style={typography.body}>Promedio: {data.promedio === null ? 'Sin calificaciones' : `${data.promedio} / 20`}</Text></Card>
         <Text style={typography.title}>Puntos para seguimiento</Text>
         {data.motivosRiesgo.length ? <Card>{data.motivosRiesgo.map((m, i) => <Text key={i} style={typography.body}>• {m}</Text>)}<Text style={typography.body}>Revisa estos indicadores con el estudiante y contrástalos con su situación académica.</Text></Card> : <Text style={typography.body}>El servidor no señala indicadores pendientes de seguimiento.</Text>}
         <Text style={typography.title}>Entregas y retroalimentación</Text>

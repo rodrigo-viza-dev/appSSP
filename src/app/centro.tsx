@@ -5,6 +5,7 @@ import { QueryFeedback } from '@/components/query-feedback';
 import { Badge, Button } from '@/components/ui';
 import { StudentPage, StudentGroup, StudentRow, studentStyles as s } from '@/features/alumno/components';
 import { RegistrationForm } from '@/features/centro/registration-form';
+import { CentroLocation } from '@/features/centro/location';
 import { useStudentQuery } from '@/features/shared/use-student-query';
 import type { Session } from '@/services/api';
 import { getCentro, getSupervisor, registerCentro, registerSupervisor, validateCentro, validateSupervisor, type CentroDraft, type SupervisorDraft } from '@/services/centro';
@@ -49,6 +50,7 @@ function CentroScreenContent() {
           <Text selectable style={s.muted}>RUC {data.ruc} · {data.sector}</Text>
         </View>
         <StudentGroup><StudentRow title="Dirección" subtitle={data.direccion} /><StudentRow title="Correo del centro" subtitle={data.email} /><StudentRow title="Teléfono del centro" subtitle={data.telefono} /></StudentGroup>
+        <CentroLocation centro={data} onSaved={saved => { centro.setData(saved); setNotice('Ubicación del centro registrada. Ya puedes marcar tu asistencia.'); }} />
         <Text accessibilityRole="header" style={s.sectionTitle}>Tu supervisor</Text>
         <QueryFeedback {...supervisor} notFound="El supervisor no está disponible. Actualiza tu ficha." />
         {!supervisor.loading && !supervisor.error && !contact && <>

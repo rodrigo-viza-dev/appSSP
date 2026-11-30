@@ -15,6 +15,7 @@ import type { Session } from '@/services/api';
 import { academicDate } from '@/utils/date';
 import { useAuth } from '@/state/auth';
 import { useStaffData } from './data-state';
+import { formatHours } from '@/utils/hours';
 
 const gap = { gap: 12 };
 
@@ -35,7 +36,7 @@ export function StaffPracticeList() {
   const query = usePagedQuery(`staff-practices:${state}:${search.query}`, useCallback((s: Session, signal: AbortSignal, cursor?: string | null) => getPracticePage(s, state, search.query, signal, cursor), [state, search.query]), !!session && ['PROFESOR', 'ADMIN', 'SUPERVISOR'].includes(session.user.role));
   return <PagedList title={supervisor ? 'Mis practicantes' : 'Seguimiento'} back={() => router.canGoBack() ? router.back() : router.replace('/panel')} rows={search.waiting ? [] : query.data?.items ?? []}
     header={<><Text style={s.muted}>Prácticas asignadas, ordenadas por apellidos. Solo cuentan las horas validadas.</Text>{!supervisor && <Field label="Buscar practicante" value={search.value} onChangeText={search.setValue} maxLength={120} placeholder="Nombre, aula o periodo" />}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{([['TODAS', 'Todas'], ['ABIERTAS', 'Abiertas'], ['CERRADAS', 'Cerradas']] as const).map(([value, label]) => <FilterChip key={value} title={label} selected={state === value} onPress={() => setState(value)} />)}</View><QueryFeedback {...query} loading={search.waiting || query.loading && !query.data} notFound="Tus prácticas asignadas no están disponibles." /></>}
-    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${p.horasAcumuladas} de ${p.horasMinimas} h validadas · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}`} onPress={() => router.push(supervisor ? { pathname: '/expediente', params: { practicaId: p.id } } : { pathname: '/seguimiento', params: { aulaId: p.aulaId, alumnoId: p.practicanteId } })} />}
+    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${formatHours(p.horasAcumuladas)} de ${p.horasMinimas} h validadas · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}`} onPress={() => router.push(supervisor ? { pathname: '/expediente', params: { practicaId: p.id } } : { pathname: '/seguimiento', params: { aulaId: p.aulaId, alumnoId: p.practicanteId } })} />}
     empty={!query.loading && !query.error && !search.waiting ? <Text style={s.muted}>{search.query || state !== 'TODAS' ? 'No hay prácticas que coincidan con los filtros.' : supervisor ? 'Todavía no hay practicantes vinculados a tus centros.' : 'Aún no hay prácticas asignadas. Puedes consultar alumnos sin práctica desde Aulas.'}</Text> : null}
     footer={<><PageFooter query={query} noun="prácticas" disabled={search.waiting} /><Button title="Actualizar prácticas" secondary disabled={query.loading || search.waiting} onPress={query.retry} /></>} />;
 }
@@ -75,7 +76,7 @@ export function StaffClassroom() {
     data={active && section !== 'recursos' && !search.waiting ? rows ?? [] : []} keyExtractor={row => row.id} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}
     ListHeaderComponent={header} renderItem={({ item }) => {
       if ('tareaId' in item) return <StudentRow title={item.tareaTitulo} subtitle={`${item.alumnoNombre}\n${academicDate(item.createdAt)} · ${item.nota === null ? 'Sin calificar' : `Nota: ${item.nota} / 20`}`} onPress={() => router.push({ pathname: '/revisar-entrega', params: { aulaId: id, entregaId: item.id } })} />;
-      if ('promedio' in item) return <StudentRow title={item.alumnoNombre} subtitle={`Promedio: ${item.promedio ?? 'Sin calificaciones'}\nAsistencia: ${item.asistenciaPct === null ? 'Sin registros' : `${item.asistenciaPct}%`} · ${item.horasValidadas} h validadas`} onPress={() => follow(item.alumnoId)} />;
+      if ('promedio' in item) return <StudentRow title={item.alumnoNombre} subtitle={`Promedio: ${item.promedio ?? 'Sin calificaciones'}\nAsistencia: ${item.asistenciaPct === null ? 'Sin registros' : `${item.asistenciaPct}%`} · ${formatHours(item.horasValidadas)} validadas`} onPress={() => follow(item.alumnoId)} />;
       return <StudentRow title={item.alumnoNombre} subtitle={`${item.alumnoEmail}\n${item.progreso}% de avance · Semana ${item.semanaActual} de ${item.semanasTotales}\n${item.tareasEntregadas} de ${item.tareasTotal} tareas entregadas`} onPress={() => follow(item.alumnoId)} />;
     }}
     ListEmptyComponent={active && section !== 'recursos' && !q.loading && !q.error && !search.waiting ? <Text style={s.muted}>No hay {section === 'entregas' ? 'entregas' : 'estudiantes'} que coincidan con esta consulta.</Text> : null}

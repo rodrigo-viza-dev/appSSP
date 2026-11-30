@@ -13,6 +13,7 @@ import { studentColors as c } from '@/theme/student';
 import { useAppRouter } from './navigation';
 import { StudentGroup, StudentRow, studentStyles as s } from './components';
 import { PageFooter } from './paged-components';
+import { formatHours } from '@/utils/hours';
 
 export function StudentGoals() {
   const router = useAppRouter(), params = useLocalSearchParams<{ practicaId?: string }>();
@@ -55,7 +56,7 @@ export function StudentGoals() {
           <Pressable accessibilityRole="button" accessibilityLabel={`Detalle de meta: ${title}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setExpanded(open ? null : m.id)} style={{ gap: 14, minHeight: 48 }}>
             <Badge title={complete ? 'Completada' : 'En progreso'} tone={complete ? 'success' : 'warning'} />
             <View style={s.line}><Text style={[s.sectionTitle, { flex: 1 }]}>{title}</Text><Text style={s.chevron}>{open ? '−' : '+'}</Text></View>
-            <Text style={s.title}>{m.cantidadAlcanzada} de {m.cantidadObjetivo}{m.tipo === 'HORAS' ? ' h' : ''}</Text>
+            <Text style={s.title}>{m.tipo === 'HORAS' ? formatHours(m.cantidadAlcanzada) : m.cantidadAlcanzada} de {m.cantidadObjetivo}{m.tipo === 'HORAS' ? ' h' : ''}</Text>
             <View accessibilityRole="progressbar" accessibilityLabel={`Avance de ${title}`} accessibilityValue={{ min: 0, max: 100, now: percent }} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={s.track}><View style={[s.fill, { width: `${percent}%`, backgroundColor: complete ? c.green : c.primary }]} /></View>
           </Pressable>
           {open && <><Text style={s.muted}>{m.descripcion || 'Objetivo de producción de esta práctica.'}</Text><Text style={s.mini}>Definida por {m.creadoPor} · {academicDate(m.fechaCreacion)}</Text><Text style={s.muted}>{m.tipo === 'HORAS' ? 'Se actualiza con tus horas validadas. Las horas en revisión o rechazadas no cuentan.' : 'Tu docente registra el total de producción que ha revisado. Si falta una actualización, consulta con él.'}</Text>{m.tipo === 'HORAS' && <Button title="Consultar mis horas" secondary onPress={() => router.push({ pathname: '/mis-horas', params: { practicaId: id } })} />}</>}

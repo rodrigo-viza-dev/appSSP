@@ -14,6 +14,7 @@ import type { Session } from '@/services/api';
 import { useAuth } from '@/state/auth';
 import { academicDate } from '@/utils/date';
 import { colors } from '@/theme';
+import { formatHours } from '@/utils/hours';
 
 function StudentHoursContent() {
   const router = useAppRouter();
@@ -43,12 +44,12 @@ function StudentHoursContent() {
         {!!notice && <Text accessibilityLiveRegion="polite" style={typography.body}>{notice}</Text>}
         <QueryFeedback {...hours} notFound="La bitácora no está disponible para tu cuenta." />
         {hours.data && <>
-          <Card><Text style={typography.title}>{total('VALIDADO')} h validadas · Meta: {practica.horasMinimas} h</Text><Text style={typography.body}>{total('PENDIENTE')} h pendientes · {total('RECHAZADO')} h rechazadas</Text><Text style={typography.body}>Solo las horas validadas suman al avance de la práctica.</Text></Card>
+          <Card><Text style={typography.title}>{formatHours(total('VALIDADO'))} validadas · Meta: {practica.horasMinimas} h</Text><Text style={typography.body}>{formatHours(total('PENDIENTE'))} pendientes · {formatHours(total('RECHAZADO'))} rechazadas</Text><Text style={typography.body}>Solo las horas validadas suman al avance de la práctica.</Text></Card>
           {!editing && practica.estado !== 'CERRADA' && <RegisterHoursForm key={`new:${id}:${hours.data.map(v => v.id).join(',')}`} practica={practica} onSaved={saved} refresh={refresh} onBusy={setBusy} />}
           <Text style={typography.title}>Actividades registradas</Text>
           {hours.data.length === 0 && <Text style={typography.body}>Todavía no hay actividades registradas.</Text>}
           {hours.data.map(r => <Card key={`${r.id}:${r.estadoValidacion}:${r.revision}`}>
-            <Text style={typography.title}>{r.horas} h · {academicDate(r.fecha)}</Text><Text style={typography.body}>{r.descripcion}</Text>
+            <Text style={typography.title}>{formatHours(r.horas)} · {academicDate(r.fecha)}</Text><Text style={typography.body}>{r.descripcion}</Text>
             <Badge title={r.estadoValidacion === 'VALIDADO' ? 'Validado' : r.estadoValidacion === 'RECHAZADO' ? 'Rechazado' : 'Pendiente'} tone={r.estadoValidacion === 'VALIDADO' ? 'success' : 'warning'} />
             {!!r.observacion && <Text style={typography.body}>Observación del supervisor: {r.observacion}</Text>}
             {practica.correcciones && <HoursHistory registro={r} />}

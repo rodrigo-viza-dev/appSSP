@@ -6,6 +6,7 @@ import { useSessionQuery } from '@/features/shared/use-session-query';
 import { getHistorialHoras, type RegistroHoras } from '@/services/horas';
 import type { Session } from '@/services/api';
 import { academicDate } from '@/utils/date';
+import { formatHours } from '@/utils/hours';
 
 const action: Record<string, string> = { REGISTRO: 'Registro de actividad', CORRECCION: 'Corrección y reenvío', RECHAZO: 'Rechazo', VALIDACION: 'Validación' };
 export function HoursHistory({ registro }: { registro: RegistroHoras }) {
@@ -19,8 +20,8 @@ export function HoursHistory({ registro }: { registro: RegistroHoras }) {
       {query.data?.map(e => <View key={e.id} style={{ gap: 6 }}>
         <Text style={typography.title}>{action[e.accion]}</Text>
         <Text style={typography.body}>{e.userNombre} · {academicDate(e.fecha)}</Text>
-        {e.antes && <Text style={typography.body}>Antes: {e.antes.horas} h · {academicDate(e.antes.fecha)} · {e.antes.estadoValidacion.toLowerCase()}{'\n'}{e.antes.descripcion}{e.antes.observacion ? `\nObservación: ${e.antes.observacion}` : ''}</Text>}
-        <Text style={typography.body}>Después: {e.despues.horas} h · {academicDate(e.despues.fecha)} · {e.despues.estadoValidacion.toLowerCase()}{'\n'}{e.despues.descripcion}{e.despues.observacion ? `\nObservación: ${e.despues.observacion}` : ''}</Text>
+        {e.antes && <Text style={typography.body}>Antes: {formatHours(e.antes.horas)} · {academicDate(e.antes.fecha)} · {e.antes.estadoValidacion.toLowerCase()}{'\n'}{e.antes.descripcion}{e.antes.observacion ? `\nObservación: ${e.antes.observacion}` : ''}</Text>}
+        <Text style={typography.body}>Después: {formatHours(e.despues.horas)} · {academicDate(e.despues.fecha)} · {e.despues.estadoValidacion.toLowerCase()}{'\n'}{e.despues.descripcion}{e.despues.observacion ? `\nObservación: ${e.despues.observacion}` : ''}</Text>
       </View>)}
     </>}
   </View>;

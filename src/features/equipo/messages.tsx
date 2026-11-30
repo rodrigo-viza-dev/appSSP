@@ -20,6 +20,7 @@ import { ApiError, type Session } from '@/services/api';
 import { useAuth } from '@/state/auth';
 import { academicDate } from '@/utils/date';
 import { studentColors as c } from '@/theme/student';
+import { formatHours } from '@/utils/hours';
 
 const row = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 
@@ -133,7 +134,7 @@ export function StaffRecords() {
       <View style={row}>{recordFilters.map(([value, title]) => <FilterChip key={value} title={title} selected={filter === value} onPress={() => setFilter(value)} />)}</View>
       <QueryFeedback {...query} loading={search.waiting || query.loading && !query.data} notFound="El servidor aún no tiene disponible el expediente actualizado." />
     </>}
-    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${p.horasAcumuladas} de ${p.horasMinimas} h validadas · ${stateLabel(p.estado)}`} onPress={() => router.push({ pathname: '/expediente', params: { practicaId: p.id } })} />}
+    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${formatHours(p.horasAcumuladas)} de ${p.horasMinimas} h validadas · ${stateLabel(p.estado)}`} onPress={() => router.push({ pathname: '/expediente', params: { practicaId: p.id } })} />}
     empty={!query.loading && !query.error && !search.waiting ? <Text style={s.muted}>{search.query || filter !== 'TODAS' ? 'No hay prácticas que coincidan con estos filtros.' : 'No hay prácticas disponibles para esta cuenta o selección. La coordinación debe asignar la práctica y vincular el centro y supervisor.'}</Text> : null}
     footer={<><PageFooter query={query} noun="prácticas" disabled={search.waiting} /><Button title="Actualizar expedientes" secondary disabled={query.loading || search.waiting} onPress={query.retry} /></>} />;
 }

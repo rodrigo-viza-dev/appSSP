@@ -3,6 +3,7 @@ import { page, type Page } from './module-pages';
 import { parseTareaResponse, type Tarea } from './aulas';
 import type { AulaDocente, EntregaDocente, PracticanteDocente } from './docencia';
 import type { PracticaExpediente } from './expedientes';
+import { hoursAmount } from '@/utils/hours';
 
 export type ClassroomSummary = Omit<AulaDocente, 'descripcion'>;
 export type DeliverySummary = Pick<EntregaDocente, 'id' | 'tareaId' | 'tareaTitulo' | 'alumnoId' | 'alumnoNombre' | 'createdAt' | 'nota' | 'estado'>;
@@ -47,7 +48,7 @@ export async function getGradePage(s: Session, id: string, q: string, signal: Ab
   personal(s);
   const raw = await request<unknown>(`${path(id)}/notas/pagina?${query(cursor, q)}`, s.token, undefined, signal);
   const result = page(raw, v => {
-    if (!object(v) || !text(v.id) || !v.id || !text(v.alumnoId) || !text(v.alumnoNombre) || v.aulaId !== id || !grade(v.promedio) || !(v.asistenciaPct === null || range(v.asistenciaPct, 100)) || !count(v.horasValidadas)) invalid();
+    if (!object(v) || !text(v.id) || !v.id || !text(v.alumnoId) || !text(v.alumnoNombre) || v.aulaId !== id || !grade(v.promedio) || !(v.asistenciaPct === null || range(v.asistenciaPct, 100)) || !hoursAmount(v.horasValidadas)) invalid();
     return v as GradeSummary;
   });
   if (!object(raw) || !grade(raw.promedioGeneral)) invalid();
@@ -55,7 +56,7 @@ export async function getGradePage(s: Session, id: string, q: string, signal: Ab
 }
 function parsePractice(v: unknown, estado: string) {
   if (!object(v) || !['id', 'practicanteId', 'practicanteNombre', 'aulaId', 'aulaNombre', 'periodo'].every(k => text(v[k])) || !v.id
-    || !['EN_CURSO', 'LISTA_PARA_CIERRE', 'CERRADA'].includes(String(v.estado)) || !count(v.horasAcumuladas) || !count(v.horasMinimas)
+    || !['EN_CURSO', 'LISTA_PARA_CIERRE', 'CERRADA'].includes(String(v.estado)) || !hoursAmount(v.horasAcumuladas) || !count(v.horasMinimas)
     || estado === 'ABIERTAS' && v.estado === 'CERRADA' || estado === 'CERRADAS' && v.estado !== 'CERRADA') invalid();
   return v as PracticaExpediente;
 }

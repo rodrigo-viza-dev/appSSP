@@ -16,6 +16,7 @@ import type { PracticaExpediente } from '@/services/expedientes';
 import type { Session } from '@/services/api';
 import { useAppRouter } from '@/features/alumno/navigation';
 import { academicDate } from '@/utils/date';
+import { formatHours } from '@/utils/hours';
 
 const filters = [['TODAS', 'Todas'], ['PENDIENTES', 'Pendientes'], ['VALIDADAS', 'Validadas'], ['RECHAZADAS', 'Rechazadas']] as const;
 
@@ -41,11 +42,11 @@ export function SupervisorHours() {
       <Field label="Buscar práctica" value={practiceSearch.value} onChangeText={practiceSearch.setValue} maxLength={120} placeholder="Nombre, aula o periodo" />
       <QueryFeedback {...practices} loading={practiceSearch.waiting || practices.loading && !practices.data} notFound="Las prácticas no están disponibles para tu cuenta." />
     </>}
-    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${p.horasAcumuladas} de ${p.horasMinimas} h validadas · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}`} onPress={() => choose(p)} />}
+    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${formatHours(p.horasAcumuladas)} de ${p.horasMinimas} h validadas · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}`} onPress={() => choose(p)} />}
     empty={!practices.loading && !practices.error && !practiceSearch.waiting ? <Text style={s.muted}>{practiceSearch.query ? 'No hay prácticas que coincidan con la búsqueda.' : 'No tienes prácticas vinculadas a tu cuenta de supervisor.'}</Text> : null}
     footer={<><PageFooter query={practices} noun="prácticas" disabled={practiceSearch.waiting} /><Button title="Actualizar prácticas" secondary disabled={practices.loading || practiceSearch.waiting} onPress={practices.retry} /></>} />;
   const renderRow = (r: RegistroHoras) => <Card key={`${r.id}:${r.revision}`}>
-    <Text style={typography.title}>{r.horas} h · {academicDate(r.fecha)}</Text><Text style={typography.body}>{r.descripcion}</Text>
+    <Text style={typography.title}>{formatHours(r.horas)} · {academicDate(r.fecha)}</Text>{r.jornada ? <Badge title={`GPS ✓ · entrada a ${r.jornada.distanciaEntrada} m, salida a ${r.jornada.distanciaSalida} m`} tone="success" /> : <Badge title="Registro manual" tone="neutral" />}<Text style={typography.body}>{r.descripcion}</Text>
     <Badge title={r.estadoValidacion === 'VALIDADO' ? 'Validado' : r.estadoValidacion === 'RECHAZADO' ? 'Rechazado' : 'Pendiente'} tone={r.estadoValidacion === 'VALIDADO' ? 'success' : 'warning'} />
     {!!r.observacion && <Text style={typography.body}>Observación del supervisor: {r.observacion}</Text>}
     {!!caps.data && <HoursHistory registro={r} />}
@@ -60,7 +61,7 @@ export function SupervisorHours() {
         <Button title="Evaluar practicante y consultar expediente" secondary disabled={busy} onPress={() => router.push({ pathname: '/expediente', params: { practicaId: practice.id } })} />
         <QueryFeedback {...hours} notFound="La bitácora no está disponible para tu cuenta." />
         {!!notice && <Text accessibilityLiveRegion="polite" style={typography.body}>{notice}</Text>}
-        {hours.data && <Card><Text style={typography.title}>{hours.data.horasValidadas} h validadas · Meta: {practice.horasMinimas} h</Text><Text style={typography.body}>{hours.data.horasPendientes} h pendientes · {hours.data.horasRechazadas} h rechazadas</Text><Text style={typography.body}>Solo las horas validadas suman al avance de la práctica.</Text></Card>}
+        {hours.data && <Card><Text style={typography.title}>{formatHours(hours.data.horasValidadas)} validadas · Meta: {practice.horasMinimas} h</Text><Text style={typography.body}>{formatHours(hours.data.horasPendientes)} pendientes · {formatHours(hours.data.horasRechazadas)} rechazadas</Text><Text style={typography.body}>Solo las horas validadas suman al avance de la práctica.</Text></Card>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{filters.map(([value, title]) => <FilterChip key={value} title={title} selected={filter === value} disabled={busy} onPress={() => setFilter(value)} />)}</View>
       </>}
     </>}

@@ -7,6 +7,7 @@ import { useAuth } from '@/state/auth';
 import { useNotifications } from '@/state/notificaciones';
 import { ApiError, getDashboard, type Dashboard } from '@/services/api';
 import { colors } from '@/theme';
+import { formatHours } from '@/utils/hours';
 const roles = { ALUMNO: 'Practicante', PROFESOR: 'Docente', ADMIN: 'Administración', SUPERVISOR: 'Supervisor de empresa' };
 function PanelScreenContent() {
   const router = useAppRouter();
@@ -54,7 +55,7 @@ function PanelScreenContent() {
       {data?.kind === 'ALUMNO' && <>
         <Button title="Mi centro de prácticas" secondary onPress={() => router.push('/centro')} />
         <Text style={typography.title}>Mi práctica</Text>
-        {data.practica ? <Card><Text style={typography.title}>{data.practica.aulaNombre}</Text><Text style={typography.body}>Periodo {data.practica.periodo} · {data.practica.estado.replaceAll('_', ' ')}</Text><Text style={typography.body}>{data.practica.horasAcumuladas} h acumuladas según el servidor · Meta: {data.practica.horasMinimas} h</Text><Text style={typography.body}>Este acumulado todavía puede incluir horas pendientes de validación.</Text></Card> : <Text style={typography.body}>No tienes una práctica activa asignada. Consulta con la coordinación.</Text>}
+        {data.practica ? <Card><Text style={typography.title}>{data.practica.aulaNombre}</Text><Text style={typography.body}>Periodo {data.practica.periodo} · {data.practica.estado.replaceAll('_', ' ')}</Text><Text style={typography.body}>{formatHours(data.practica.horasAcumuladas)} acumuladas según el servidor · Meta: {data.practica.horasMinimas} h</Text><Text style={typography.body}>Este acumulado todavía puede incluir horas pendientes de validación.</Text></Card> : <Text style={typography.body}>No tienes una práctica activa asignada. Consulta con la coordinación.</Text>}
         <Text style={typography.title}>Mis aulas</Text>
         {data.aulas.length === 0 && <Text style={typography.body}>Aún no tienes aulas asignadas.</Text>}
         {data.aulas.map(aula => <Card key={aula.id}><Text style={typography.title}>{aula.nombre}</Text><Text style={typography.body}>{aula.profesorNombre} · {aula.ciclo}</Text><Badge title={aula.estado === 'ACTIVA' ? 'Activa' : 'Concluida'} tone="neutral" /><Button title={`Abrir aula: ${aula.nombre}`} secondary onPress={() => router.push({ pathname: '/aula', params: { id: aula.id } })} /></Card>)}

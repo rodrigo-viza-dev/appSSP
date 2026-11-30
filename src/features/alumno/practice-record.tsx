@@ -12,6 +12,7 @@ import { academicDate } from '@/utils/date';
 import { studentColors as c } from '@/theme/student';
 import { useAppRouter } from './navigation';
 import { StudentGroup, StudentPage, StudentRow, studentStyles as s } from './components';
+import { formatHours } from '@/utils/hours';
 
 function Disclosure({ title, summary, children }: PropsWithChildren<{ title: string; summary?: string }>) {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,7 @@ export function StudentPracticeRecords() {
   return <StudentPage title="Mis expedientes" subtitle="Requisitos, evaluación y cierre de tus prácticas." back={() => router.canGoBack() ? router.back() : router.replace('/alumno/mas')}>
     <QueryFeedback {...query} notFound="Tus expedientes todavía no están disponibles." />
     {rows?.length === 0 && <><Text style={s.title}>Aún no hay prácticas en esta selección</Text><Text style={s.muted}>La coordinación debe asignar tu práctica y vincular el centro y supervisor.</Text></>}
-    {!!rows?.length && <StudentGroup>{rows.map(p => <StudentRow key={p.id} title={p.aulaNombre} subtitle={`${p.periodo} · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}\n${p.horasAcumuladas} de ${p.horasMinimas} h validadas`} onPress={() => router.push({ pathname: '/expediente', params: { practicaId: p.id } })} />)}</StudentGroup>}
+    {!!rows?.length && <StudentGroup>{rows.map(p => <StudentRow key={p.id} title={p.aulaNombre} subtitle={`${p.periodo} · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}\n${formatHours(p.horasAcumuladas)} de ${p.horasMinimas} h validadas`} onPress={() => router.push({ pathname: '/expediente', params: { practicaId: p.id } })} />)}</StudentGroup>}
     <Button title="Actualizar expedientes" secondary disabled={query.loading} onPress={query.retry} />
   </StudentPage>;
 }
@@ -83,7 +84,7 @@ export function StudentPracticeRecord() {
     {!id && <Text style={s.muted}>Abre tu expediente desde la lista de prácticas.</Text>}
     {data && <>
       <View style={{ gap: 12 }}><Text style={s.eyebrow}>{data.practica.periodo}</Text><Text accessibilityRole="header" style={s.hero}>{data.practica.aulaNombre}</Text><Badge title={data.cerrado ? 'Práctica cerrada' : data.puedeCerrar ? 'Pendiente de autorización docente' : 'Requisitos pendientes'} tone={data.cerrado || data.puedeCerrar ? 'success' : 'warning'} /></View>
-      <View style={s.priority}><Text style={s.eyebrow}>Requisitos cumplidos</Text><Text style={s.hero}>{done} de {data.checklist.length}</Text><Text style={s.muted}>{data.cerrado ? 'Este expediente conserva la información del cierre.' : data.puedeCerrar ? 'Los requisitos están cumplidos. Tu docente o la coordinación debe revisar y autorizar el cierre.' : 'Revisa los pendientes para saber qué necesitas completar. El cierre lo autoriza tu docente o la coordinación.'}</Text><Text style={s.rowTitle}>{data.practica.horasValidadas} de {data.practica.horasMinimas} h validadas</Text></View>
+      <View style={s.priority}><Text style={s.eyebrow}>Requisitos cumplidos</Text><Text style={s.hero}>{done} de {data.checklist.length}</Text><Text style={s.muted}>{data.cerrado ? 'Este expediente conserva la información del cierre.' : data.puedeCerrar ? 'Los requisitos están cumplidos. Tu docente o la coordinación debe revisar y autorizar el cierre.' : 'Revisa los pendientes para saber qué necesitas completar. El cierre lo autoriza tu docente o la coordinación.'}</Text><Text style={s.rowTitle}>{formatHours(data.practica.horasValidadas)} de {data.practica.horasMinimas} h validadas</Text></View>
       <Text accessibilityRole="header" style={s.sectionTitle}>Requisitos de cierre</Text><RequirementList data={data} />
       <Disclosure title="Evaluación del supervisor" summary={!data.evaluacion ? 'Pendiente de evaluación' : !data.evaluacionVigente ? 'La asignación del supervisor cambió' : data.evaluacion.conclusion === 'FAVORABLE' ? 'Evaluación favorable' : 'Requiere mejoras'}>
         {data.evaluacion ? <>

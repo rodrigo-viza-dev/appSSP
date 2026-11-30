@@ -2,7 +2,7 @@ import { ApiError, request, type Session } from './api';
 import { page, type Page } from './module-pages';
 
 export type CentroAula = { id: string; nombre: string; periodo: string };
-export type CentroPagina = { id: string; nombre: string; alumnoId: string; alumnoNombre: string; alumnoEmail: string; contacto: string; supervisorId: string | null; supervisorEmail: string | null; aulas: CentroAula[] };
+export type CentroPagina = { id: string; nombre: string; alumnoId: string; alumnoNombre: string; alumnoEmail: string; contacto: string; supervisorId: string | null; supervisorEmail: string | null; aulas: CentroAula[]; latitud?: number | null; longitud?: number | null; radio?: number; ubicacionFecha?: string | null };
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
 function invalid(): never { throw new ApiError(502, 'Los centros del servidor no son compatibles. Actualiza la consulta.'); }

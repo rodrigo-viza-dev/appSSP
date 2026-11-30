@@ -3,7 +3,7 @@ import type { Role } from '@/services/api';
 
 export type StaffRole = Exclude<Role, 'ALUMNO'>;
 const studentMain: Record<string, string> = { '/panel': 'inicio', '/mis-horas': 'bitacora', '/mis-avisos': 'avisos' };
-const studentDetails = new Set(['aula', 'tarea', 'entrega', 'centro', 'borradores', 'expedientes', 'expediente', 'metas', 'comunidad', 'foro', 'anuncio', 'documentos', 'mensajes', 'conversacion', 'guia', 'actividad', 'registrar', 'cuenta', 'aviso']);
+const studentDetails = new Set(['aula', 'tarea', 'entrega', 'centro', 'borradores', 'expedientes', 'expediente', 'metas', 'comunidad', 'foro', 'anuncio', 'documentos', 'mensajes', 'conversacion', 'guia', 'actividad', 'registrar', 'cuenta', 'aviso', 'asistencia']);
 const commonStaff = ['expedientes', 'expediente', 'metas', 'guia', 'cuenta', 'mis-avisos'];
 const teaching = ['docencia', 'aula-docente', 'tareas-docente', 'revisar-entrega', 'asistencia-docente', 'seguimiento', 'comunidad', 'foro', 'documentos'];
 export const staffViews: Record<StaffRole, readonly string[]> = {

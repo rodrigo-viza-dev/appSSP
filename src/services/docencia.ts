@@ -1,5 +1,6 @@
 import { ApiError, request, type Session } from './api';
 import { parseClassroom } from './staff-pages';
+import { hoursAmount } from '@/utils/hours';
 
 export type AulaDocente = { id: string; nombre: string; codigo: string; descripcion: string; periodo: string; profesorId: string; profesorNombre: string; estado: 'ACTIVA' | 'CONCLUIDA'; inscritos: number };
 export type PracticanteDocente = { alumnoId: string; alumnoNombre: string; alumnoEmail: string; aulaId: string; aulaNombre: string; progreso: number; semanaActual: number; semanasTotales: number; estado: string; tareasEntregadas: number; tareasTotal: number };
@@ -58,7 +59,7 @@ export async function getLibroDocente(session: Session, aulaId: string, signal: 
   const data = await request<unknown>(`/profesor/aulas/${idPath(aulaId)}/libro`, session.token, undefined, signal);
   if (!object(data) || data.aulaId !== aulaId || !text(data.aulaNombre) || !grade(data.promedioGeneral) || !Array.isArray(data.tareas) || !data.tareas.every(v => object(v) && text(v.id) && text(v.titulo)) || !unique(data.tareas) || !Array.isArray(data.alumnos)) invalid();
   const tareas = new Set(data.tareas.map(v => v.id));
-  if (!data.alumnos.every(v => object(v) && text(v.alumnoId) && text(v.alumnoNombre) && text(v.codigo) && grade(v.promedio) && (v.asistenciaPct === null || percent(v.asistenciaPct)) && count(v.horas) && object(v.notas) && Object.entries(v.notas).every(([id, nota]) => tareas.has(id) && grade(nota)))) invalid();
+  if (!data.alumnos.every(v => object(v) && text(v.alumnoId) && text(v.alumnoNombre) && text(v.codigo) && grade(v.promedio) && (v.asistenciaPct === null || percent(v.asistenciaPct)) && hoursAmount(v.horas) && object(v.notas) && Object.entries(v.notas).every(([id, nota]) => tareas.has(id) && grade(nota)))) invalid();
   return data as LibroDocente;
 }
 export function validateNota(nota: string) {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { Button, Field } from '@/components/ui';
 import { QueryFeedback } from '@/components/query-feedback';
 import { StudentGroup, StudentPage, StudentRow, studentStyles as s } from '@/features/alumno/components';
@@ -15,10 +15,11 @@ import type { PracticaExpediente } from '@/services/expedientes';
 import type { Page } from '@/services/module-pages';
 import { ApiError, type Session } from '@/services/api';
 import { useAuth } from '@/state/auth';
+import { corregirUbicacionCentro, mapaUrl } from '@/services/jornadas';
 
 const row = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
 const stateLabel = (estado: string) => estado === 'CERRADA' ? 'Cerrada' : estado === 'LISTA_PARA_CIERRE' ? 'Lista para cierre' : 'En curso';
-type Mode = null | { kind: 'cuenta' } | { kind: 'practica'; centro: CentroPagina } | { kind: 'vincular'; centro: CentroPagina };
+type Mode = null | { kind: 'cuenta' } | { kind: 'practica'; centro: CentroPagina } | { kind: 'vincular'; centro: CentroPagina } | { kind: 'ubicacion'; centro: CentroPagina };
 type Item = CentroPagina | PracticaExpediente;
 
 /** Asignaciones de administración: centros y prácticas por páginas, con selectores de búsqueda en lugar de listas completas. */
@@ -57,6 +58,9 @@ export function AdminAssignments() {
           <Button title="Asignar práctica" disabled={!c.aulas.length} onPress={() => { setNotice(''); setMode({ kind: 'practica', centro: c }); }} />
           {!c.aulas.length && <Text style={s.muted}>Primero matricula al alumno en un aula activa desde Usuarios y aulas.</Text>}
           <Button title={c.supervisorId ? 'Cambiar supervisor' : 'Vincular supervisor'} secondary onPress={() => { setNotice(''); setMode({ kind: 'vincular', centro: c }); }} />
+          <Text style={s.muted}>{c.latitud != null ? `Ubicación para asistencia GPS registrada · radio ${c.radio ?? 150} m` : 'El alumno aún no registra la ubicación del centro.'}</Text>
+          {c.latitud != null && c.longitud != null && <Button title="Ver ubicación en el mapa" secondary onPress={() => void Linking.openURL(mapaUrl(c.latitud!, c.longitud!))} />}
+          <Button title="Ubicación y radio de asistencia" secondary onPress={() => { setNotice(''); setMode({ kind: 'ubicacion', centro: c }); }} />
         </View>}
       </View>;
     }}
@@ -67,6 +71,17 @@ export function AdminAssignments() {
 function AssignmentForm({ mode, close, saved }: { mode: Exclude<Mode, null>; close: () => void; saved: (message: string) => void }) {
   const { session } = useAuth(), [busy, setBusy] = useState(false);
   if (mode.kind === 'vincular') return <SupervisorPicker centro={mode.centro} close={close} saved={saved} />;
+  if (mode.kind === 'ubicacion') { const c = mode.centro, has = c.latitud != null && c.longitud != null;
+    return <StudentPage title="Ubicación de asistencia" subtitle={`${c.nombre} · ${c.alumnoNombre}`} keyboard back={close}>
+      <Text style={s.muted}>{has ? 'El alumno registró la ubicación estando en el centro. Puedes ajustar el radio o borrarla para que la registre de nuevo.' : 'El alumno debe registrar la ubicación desde Centro y supervisor, estando en el centro. Puedes ajustar el radio desde ya.'}</Text>
+      <ContentForm title="Radio permitido" initial={{ radio: String(c.radio ?? 150), accion: 'conservar' }} fields={[
+        { key: 'radio', label: 'Radio en metros (50 a 1000)', numeric: true, max: 4 },
+        ...(has ? [{ key: 'accion', label: 'Ubicación registrada', choices: [{ value: 'conservar', label: 'Conservar ubicación' }, { value: 'borrar', label: 'Borrar: el alumno la registrará de nuevo' }] }] : []),
+      ]} confirm="Guardar ubicación y radio" validate={v => { const n = Number(v.radio); if (!/^\d+$/.test(v.radio) || n < 50 || n > 1000) throw new ApiError(400, 'El radio debe estar entre 50 y 1000 m.'); }}
+        submit={(v, _key, signal) => corregirUbicacionCentro(session!, c.id, { latitud: has && v.accion !== 'borrar' ? c.latitud! : null, longitud: has && v.accion !== 'borrar' ? c.longitud! : null, radio: Number(v.radio) }, signal)}
+        onSaved={() => saved('Ubicación y radio guardados.')} refresh={close} onBusy={setBusy} />
+      <Button title="Cancelar" secondary disabled={busy} onPress={close} />
+    </StudentPage>; }
   if (mode.kind === 'cuenta') return <StudentPage title="Cuenta de supervisor" subtitle="Ingresará con correo y contraseña" keyboard back={close}>
     <Text style={s.muted}>Comparte la contraseña inicial personalmente; la app no envía credenciales.</Text>
     <ContentForm title="Nueva cuenta" initial={{ nombres: '', apellidos: '', email: '', password: '' }} fields={[

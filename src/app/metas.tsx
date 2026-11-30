@@ -18,6 +18,7 @@ import { useAuth } from '@/state/auth';
 import { academicDate } from '@/utils/date';
 import { colors } from '@/theme';
 import { StudentGoals } from '@/features/alumno/practice-goals';
+import { formatHours } from '@/utils/hours';
 
 const filters = [['TODAS', 'Todas las metas'], ['EN_PROGRESO', 'En progreso'], ['COMPLETADAS', 'Completadas']] as const;
 
@@ -46,7 +47,7 @@ function GoalsScreenContent() {
       <Field label="Buscar práctica" value={practiceSearch.value} onChangeText={practiceSearch.setValue} maxLength={120} placeholder="Nombre, aula o periodo" />
       <QueryFeedback {...practices} loading={practiceSearch.waiting || practices.loading && !practices.data} notFound="Las prácticas no están disponibles para tu cuenta." />
     </>}
-    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${p.horasAcumuladas} de ${p.horasMinimas} h validadas · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}`} onPress={() => choose(p)} />}
+    render={p => <StudentRow title={p.practicanteNombre} subtitle={`${p.aulaNombre} · ${p.periodo}\n${formatHours(p.horasAcumuladas)} de ${p.horasMinimas} h validadas · ${p.estado === 'CERRADA' ? 'Cerrada' : 'En curso'}`} onPress={() => choose(p)} />}
     empty={!practices.loading && !practices.error && !practiceSearch.waiting ? <Text style={s.muted}>{practiceSearch.query ? 'No hay prácticas que coincidan con la búsqueda.' : 'No tienes prácticas asignadas para consultar metas.'}</Text> : null}
     footer={<><PageFooter query={practices} noun="prácticas" disabled={practiceSearch.waiting} /><Button title="Actualizar prácticas" secondary disabled={practices.loading || practiceSearch.waiting} onPress={practices.retry} /></>} />;
   const renderGoal = (m: Meta) => {
@@ -54,7 +55,7 @@ function GoalsScreenContent() {
     return <Card key={`${m.id}:${m.cantidadAlcanzada}`}>
       <Text style={typography.title}>{metaKinds.find(k => k.value === m.tipo)?.label}</Text><Text style={typography.body}>{m.descripcion || 'Objetivo de producción de la práctica.'}</Text>
       <Badge title={done ? 'Meta completada' : 'En progreso'} tone={done ? 'success' : 'warning'} />
-      <Text style={typography.title}>{m.cantidadAlcanzada} de {m.cantidadObjetivo} · {percent}%</Text>
+      <Text style={typography.title}>{m.tipo === 'HORAS' ? formatHours(m.cantidadAlcanzada) : m.cantidadAlcanzada} de {m.cantidadObjetivo}{m.tipo === 'HORAS' ? ' h' : ''} · {percent}%</Text>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} style={{ height: 8, backgroundColor: colors.border, borderRadius: 6, overflow: 'hidden' }}><View style={{ height: 8, width: `${percent}%`, backgroundColor: colors.primary }} /></View>
       <Text style={typography.body}>Definida por {m.creadoPor} · {academicDate(m.fechaCreacion)}</Text>
       {m.tipo === 'HORAS' && <Text style={typography.body}>Avance automático. Las horas pendientes o rechazadas no cuentan.</Text>}

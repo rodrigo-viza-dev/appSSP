@@ -1,4 +1,5 @@
 import { ApiError, request, type Session } from './api';
+import { hoursAmount } from '@/utils/hours';
 
 export type PracticaExpediente = { id: string; practicanteId: string; practicanteNombre: string; aulaId: string; aulaNombre: string; periodo: string; estado: string; horasAcumuladas: number; horasMinimas: number };
 export type Requisitos = { tareas: string[]; metas: string[]; notaMinima: number | null; motivo: string; responsable: string; responsableId: string; fecha: string };
@@ -25,7 +26,7 @@ const texts = (v: unknown): v is string[] => Array.isArray(v) && v.every(text) &
 const grade = (v: unknown) => v === null || count(v) && v <= 20;
 function invalid(): never { throw new ApiError(502, 'El expediente recibido no es compatible. Actualiza los datos.'); }
 function parseResumen(v: unknown, id: string): ExpedienteResumen {
-  if (!object(v) || !object(v.practica) || v.practica.id !== id || !['practicanteId', 'practicanteNombre', 'aulaId', 'aulaNombre', 'docenteNombre', 'periodo', 'estado'].every(k => text((v.practica as Record<string, unknown>)[k])) || !count(v.practica.horasMinimas) || !count(v.practica.horasValidadas)) invalid();
+  if (!object(v) || !object(v.practica) || v.practica.id !== id || !['practicanteId', 'practicanteNombre', 'aulaId', 'aulaNombre', 'docenteNombre', 'periodo', 'estado'].every(k => text((v.practica as Record<string, unknown>)[k])) || !count(v.practica.horasMinimas) || !hoursAmount(v.practica.horasValidadas)) invalid();
   if (typeof v.puedeCerrar !== 'boolean' || typeof v.cerrado !== 'boolean' || typeof v.evaluacionVigente !== 'boolean') invalid();
   if (v.centro !== null && (!object(v.centro) || !['id', 'nombre', 'ruc', 'direccion'].every(k => text((v.centro as Record<string, unknown>)[k])))) invalid();
   if (v.supervisor !== null && (!object(v.supervisor) || !text(v.supervisor.id) || !text(v.supervisor.nombre) || !(v.supervisor.userId === null || text(v.supervisor.userId)) || !text(v.supervisor.cargo))) invalid();
@@ -40,15 +41,15 @@ function parse(v: unknown, id: string): Expediente {
   if (!object(v) || !count(v.revisionConfiguracion) || !text(v.revision) || !/^[a-f0-9]{64}$/.test(v.revision)) invalid();
   if (v.configuracion !== null && (!object(v.configuracion) || !texts(v.configuracion.tareas) || !texts(v.configuracion.metas) || !text(v.configuracion.responsableId))) invalid();
   if (!Array.isArray(v.tareas) || !v.tareas.every(t => object(t) && text(t.id) && text(t.titulo) && typeof t.obligatoria === 'boolean' && typeof t.cumplida === 'boolean' && grade(t.nota) && (t.entregaId === null || text(t.entregaId)) && (t.retroalimentacion === null || text(t.retroalimentacion)))) invalid();
-  if (!Array.isArray(v.metas) || !v.metas.every(m => object(m) && text(m.id) && text(m.tipo) && text(m.descripcion) && count(m.objetivo) && count(m.alcanzada) && typeof m.obligatoria === 'boolean' && typeof m.cumplida === 'boolean')) invalid();
-  if (!Array.isArray(v.horas) || !v.horas.every(h => object(h) && text(h.id) && text(h.fecha) && count(h.horas) && text(h.descripcion) && text(h.estado) && text(h.observacion))) invalid();
+  if (!Array.isArray(v.metas) || !v.metas.every(m => object(m) && text(m.id) && text(m.tipo) && text(m.descripcion) && count(m.objetivo) && hoursAmount(m.alcanzada) && typeof m.obligatoria === 'boolean' && typeof m.cumplida === 'boolean')) invalid();
+  if (!Array.isArray(v.horas) || !v.horas.every(h => object(h) && text(h.id) && text(h.fecha) && hoursAmount(h.horas) && text(h.descripcion) && text(h.estado) && text(h.observacion))) invalid();
   return v as Expediente;
 }
 export async function getPracticasExpedientes(s: Session, signal: AbortSignal): Promise<PracticaExpediente[]> {
   const caps = await request<unknown>('/expedientes/capacidades', s.token, undefined, signal);
   if (!object(caps) || caps.versionExpediente !== 1) throw new ApiError(502, 'El servidor aún no ofrece evaluación y expediente.');
   const values = await request<unknown>('/practicas', s.token, undefined, signal);
-  if (!Array.isArray(values) || !values.every(p => object(p) && ['id', 'practicanteId', 'practicanteNombre', 'aulaId', 'aulaNombre', 'periodo', 'estado'].every(k => text(p[k])) && count(p.horasAcumuladas) && count(p.horasMinimas) && (s.user.role !== 'ALUMNO' || p.practicanteId === s.user.id)) || new Set(values.map(p => p.id)).size !== values.length) invalid();
+  if (!Array.isArray(values) || !values.every(p => object(p) && ['id', 'practicanteId', 'practicanteNombre', 'aulaId', 'aulaNombre', 'periodo', 'estado'].every(k => text(p[k])) && hoursAmount(p.horasAcumuladas) && count(p.horasMinimas) && (s.user.role !== 'ALUMNO' || p.practicanteId === s.user.id)) || new Set(values.map(p => p.id)).size !== values.length) invalid();
   return values as PracticaExpediente[];
 }
 const path = (id: string) => `/expedientes/${encodeURIComponent(id)}`;
