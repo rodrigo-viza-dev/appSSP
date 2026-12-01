@@ -44,3 +44,20 @@ Decisión del usuario (30 nov 2026): además del GPS en el lugar, el alumno pued
   - `verificar-entrega36`: 4 roles, 22 pantallas, 0 errores y 0 escrituras académicas.
 - Los datos de prueba se limpiaron con `limpiar-gps41.py`.
 - Tag `entrega-final-2026-11-27-v1.3.0` en ambos repositorios.
+
+## APK 1.3.0 (versionCode 26)
+
+- **Problema encontrado:** el APK 1.1.0 validaba las horas como números enteros. Desde la 1.2 la API devuelve horas con decimales (minutos/60), así que cualquier jornada GPS o actividad con minutos rompía las pantallas de horas, bitácora y expediente del APK con "respuesta inválida". Se reemplazó por un APK compilado con el código actual.
+- **Asistencia GPS en Android:** `leerUbicacion` usa `expo-location` en nativo (permiso de ubicación precisa, servicio activo y tiempo máximo de 25 s). La web sigue usando `navigator.geolocation`.
+- **Mapa en Android:** `src/features/centro/map-picker.tsx` usa `react-native-webview` con el mismo Leaflet/OSM (con SRI), búsqueda Nominatim y `postMessage` al tocar.
+- `app.json` incluye el plugin `expo-location` y `app.config.js` sube a versionCode 26. Compilado con `.expo/dev/compilar-apk42.ps1`, con las mismas firma y arquitecturas que la 1.1.
+- **Comprobado con aapt y descompresión:**
+  - versionName 1.3.0 y versionCode 26.
+  - Permisos `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION`.
+  - Clases `RNCWebView` presentes.
+  - El bundle apunta a la API de entrega y contiene "Elegir en el mapa".
+- **Publicación:**
+  - Publicado en `/descargas` como `PracticasCC-1.3.0.apk` (SHA-256 `da422e7b…7febb`, comprobado al descargarlo del enlace público).
+  - El APK 1.1.0 ya no está en `/descargas`.
+- **No probado en un teléfono real:** no había un emulador ni un dispositivo conectado. Falta instalarlo y probar el permiso, el GPS y el mapa en el dispositivo.
+- **Sigue pendiente:** las notificaciones push en el APK, que requieren un proyecto de Firebase.

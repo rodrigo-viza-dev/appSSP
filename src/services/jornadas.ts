@@ -16,13 +16,29 @@ function invalid(): never { throw new ApiError(502, 'La respuesta de asistencia 
 // Identificador de deduplicación; no es una credencial.
 export const solicitud = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
-export const gpsDisponible = () => typeof navigator !== 'undefined' && !!navigator.geolocation;
+export const gpsDisponible = () => Platform.OS !== 'web' || (typeof navigator !== 'undefined' && !!navigator.geolocation);
+
+/** Android: permiso de ubicación precisa y lectura con expo-location. */
+async function leerUbicacionNativa(): Promise<Lectura> {
+  const Location = await import('expo-location');
+  const permiso = await Location.requestForegroundPermissionsAsync();
+  if (!permiso.granted) throw new ApiError(0, 'Permite el acceso a tu ubicación en los ajustes del celular para marcar la asistencia.');
+  if (!(await Location.hasServicesEnabledAsync())) throw new ApiError(0, 'Activa la ubicación (GPS) del celular e inténtalo de nuevo.');
+  try {
+    const p = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 25000)),
+    ]);
+    return { latitud: p.coords.latitude, longitud: p.coords.longitude, precision: p.coords.accuracy ?? 9999 };
+  } catch {
+    throw new ApiError(0, 'No pudimos obtener tu ubicación. Activa el GPS, acércate a una ventana e inténtalo de nuevo.');
+  }
+}
 
 /** Lee la ubicación actual del dispositivo con la mayor precisión disponible. */
 export function leerUbicacion(): Promise<Lectura> {
-  if (!gpsDisponible()) {
-    return Promise.reject(new ApiError(0, Platform.OS === 'web' ? 'Este navegador no permite leer la ubicación.' : 'La asistencia por GPS está disponible en la versión web. Ábrela desde el navegador del celular.'));
-  }
+  if (Platform.OS !== 'web') return leerUbicacionNativa();
+  if (!gpsDisponible()) return Promise.reject(new ApiError(0, 'Este navegador no permite leer la ubicación.'));
   return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
     p => resolve({ latitud: p.coords.latitude, longitud: p.coords.longitude, precision: p.coords.accuracy ?? 9999 }),
     e => reject(new ApiError(0, e.code === 1 ? 'Permite el acceso a tu ubicación en el navegador para marcar la asistencia.'

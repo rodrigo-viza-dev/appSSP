@@ -16,6 +16,7 @@
       "expo-router",
       "expo-sharing",
       "expo-secure-store",
+      ["expo-location", { "locationWhenInUsePermission": "PrácticasCC usa tu ubicación solo al marcar la asistencia o registrar la ubicación de tu centro." }],
       "@react-native-google-signin/google-signin"
     ],
     "experiments": {
