@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Field, typography } from '@/components/ui';
 import { QueryFeedback } from '@/components/query-feedback';
@@ -43,7 +43,11 @@ export function StudentAttendance() {
   const key = useRef(solicitud()), pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
   const data = q.data, open = data?.abierta ?? null, centro = data?.centro ?? null;
-  const offset = data ? Date.parse(data.ahora) - Date.now() : 0;
+  // Desfase con la hora del servidor: se fija al recibir cada respuesta, no en cada render.
+  const offset = useMemo(() => data ? Date.parse(data.ahora) - Date.now() : 0, [data]);
+  // Al volver (p. ej. tras registrar la ubicación del centro) se recarga el estado.
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => { if (firstFocus.current) firstFocus.current = false; else if (!pending.current) q.retry(); }, [q.retry]));
 
   async function run(label: string, action: (signal: AbortSignal) => Promise<EstadoJornada>, done: (v: EstadoJornada) => void) {
     if (!session || pending.current) return;
