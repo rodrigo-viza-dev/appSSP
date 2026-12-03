@@ -59,5 +59,10 @@ Decisión del usuario (30 nov 2026): además del GPS en el lugar, el alumno pued
 - **Publicación:**
   - Publicado en `/descargas` como `PracticasCC-1.3.0.apk` (SHA-256 `da422e7b…7febb`, comprobado al descargarlo del enlace público).
   - El APK 1.1.0 ya no está en `/descargas`.
-- **No probado en un teléfono real:** no había un emulador ni un dispositivo conectado. Falta instalarlo y probar el permiso, el GPS y el mapa en el dispositivo.
+- **Probado en un teléfono real** (3 dic 2026, Xiaomi 22101316UG con Android 14, por ADB, contra la entrega pública):
+  - Inicio y Bitácora cargan sin errores.
+  - El mapa en WebView carga los mosaicos de OSM y, al tocarlo, marca el punto elegido.
+  - El GPS da una lectura de ±13 m. La ubicación se guarda validada.
+  - Se marcó la entrada (a 2 m del centro) y la salida, y la jornada de 4 min aparece en Bitácora como "4 min". Esa lectura de horas con decimales era lo que fallaba en la 1.1.
+  - Después se limpiaron los datos con `limpiar-gps41.py`.
 - **Sigue pendiente:** las notificaciones push en el APK, que requieren un proyecto de Firebase.
